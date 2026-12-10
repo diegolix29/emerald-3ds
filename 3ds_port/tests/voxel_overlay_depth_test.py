@@ -62,6 +62,11 @@ static int sDrawEye = -1;
 static bool sReady = true;
 float CtrVoxel_OverlayParallax(void);
 '''
+    # The near plane, which the free-roam rig (voxel_freecam.h) brings in
+    # towards the lens: the camera's own blend, then ctr_voxel.c's.
+    camera = (ROOT / 'src/voxel/voxel_camera.c').read_text(encoding='utf-8')
+    source += function(camera, 'float VoxelCamera_Near(const VoxelCamera *cam, float orbitNear)')
+    source += function(voxel, 'static float NearPlane(void)')
     for signature in ('static float CameraTanX(void)', 'static float StereoIod(float *screen)',
                       'static float StereoParallax(int eye, float depth)',
                       'static float StereoNearestDepth(float drop, float forwardY, float upY, float tanY)',
