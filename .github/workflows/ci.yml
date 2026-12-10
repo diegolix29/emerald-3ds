@@ -7,6 +7,7 @@ on:
 jobs:
   audit-and-python:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +27,14 @@ jobs:
 
   host-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # AddressSanitizer runtimes older than LLVM 18 / GCC 14 can crash in a
+      # loop (AddressSanitizer:DEADLYSIGNAL) under the runner kernel's 32-bit
+      # mmap randomisation; 28 bits is what they were built for.
+      - name: Sanitizer-friendly address space
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -57,9 +64,17 @@ jobs:
 
   build-3ds:
     runs-on: ubuntu-latest
-    container: devkitpro/devkitarm:latest
+    timeout-minutes: 120
+    container:
+      image: devkitpro/devkitarm:latest
+      # for the sysctl below: the setting is the host kernel's
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
+      # As in host-tests: the container's older AddressSanitizer loops on
+      # AddressSanitizer:DEADLYSIGNAL under 32-bit mmap randomisation.
+      - name: Sanitizer-friendly address space
+        run: echo 28 > /proc/sys/vm/mmap_rnd_bits
       - name: Host tools
         run: |
           apt-get update

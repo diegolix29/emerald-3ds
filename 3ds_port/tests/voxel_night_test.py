@@ -17,6 +17,11 @@ from voxel_night import window_mask, building_mask, NIGHT_WINDOWS
 
 
 
+# Seconds a test program may run: a sanitizer that crashes in its own
+# handler loops on AddressSanitizer:DEADLYSIGNAL and would never exit.
+RUN_TIMEOUT = 300
+
+
 @functools.cache
 def sanitize(cc):
     """Address and undefined-behaviour checks where the host compiler has
@@ -142,7 +147,7 @@ int main(int argc, char **argv)
             (temporary / "buildings.bin").write_bytes(header + page + data)
             subprocess.run([str(temporary / "test"), "r" if magic != b"VXB8" else
                             "1" if flag and not truncated else "2" if flag else "0"],
-                           cwd=temporary, check=True)
+                           cwd=temporary, check=True, timeout=RUN_TIMEOUT)
 
 
 def extract(text, start):
@@ -352,7 +357,7 @@ int main(void)
                         *sanitize(cc), "-I" + str(ROOT / "src/voxel"),
                         str(temporary / "glow.c"), str(ROOT / "src/voxel/voxel_arena.c"),
                         "-o", str(temporary / "glow")], check=True)
-        subprocess.run([str(temporary / "glow")], check=True)
+        subprocess.run([str(temporary / "glow")], check=True, timeout=RUN_TIMEOUT)
     # one pool: the masks' pieces are counted in the arena's, and no other
     # memory is claimed for them
     assert "VoxelArena_Init(&sPageArena" in text
@@ -540,7 +545,7 @@ int main(void)
         subprocess.run([cc, "-std=c99", "-Wall", "-Wextra", "-Werror",
                         *sanitize(cc), str(temporary / "render.c"),
                         "-o", str(temporary / "render")], check=True)
-        subprocess.run([str(temporary / "render")], check=True)
+        subprocess.run([str(temporary / "render")], check=True, timeout=RUN_TIMEOUT)
     shader = (ROOT / "src/voxel/voxel.v.pica").read_text(encoding="utf-8")
     assert ".out outtc2 texcoord2" in shader and "mov outtc2, intex" in shader
     assert "C3D_TexBind(2, NULL)" not in text
@@ -620,7 +625,7 @@ int main(void)
                         *sanitize(cc), "-I" + str(ROOT / "include"),
                         str(temporary / "compositor.c"), "-o", str(temporary / "compositor")],
                        check=True)
-        subprocess.run([str(temporary / "compositor")], check=True)
+        subprocess.run([str(temporary / "compositor")], check=True, timeout=RUN_TIMEOUT)
 
 
 def asset_tests(path):
