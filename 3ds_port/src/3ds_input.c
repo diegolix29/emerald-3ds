@@ -5,7 +5,6 @@
 
 static CtrInput sInput;
 
-#if CTR_VOXEL_ENABLED
 /*
  * The second stick: the New 3DS's C-Stick and the Old 3DS's Circle Pad Pro
  * are both read through the ir:rst service, which has to be started (without
@@ -31,9 +30,6 @@ void CtrInput_Shutdown(void)
     sIrrst = false;
     sIrrstTried = false;
 }
-#else
-void CtrInput_Shutdown(void) {}
-#endif
 
 void CtrInput_Clear(void)
 {
@@ -64,7 +60,6 @@ void CtrInput_Scan(void)
     hidCircleRead(&circle);
     sample.circleX = circle.dx;
     sample.circleY = circle.dy;
-#if CTR_VOXEL_ENABLED
     {
         /* The free-roam camera's look (OPTIONS' CAMERA, 3ds_freecam.h): the
          * C-Stick aims it, L and R turn it where there is none. Not through
@@ -89,7 +84,6 @@ void CtrInput_Scan(void)
             stick.dx = stick.dy = 0, turn = 0.0f;
         CtrFreeCam_SetLook((float)stick.dx / 156.0f, (float)stick.dy / 156.0f, turn);
     }
-#endif
     sample.touchActive = (raw & KEY_TOUCH) != 0;
     if (sample.touchActive)
     {

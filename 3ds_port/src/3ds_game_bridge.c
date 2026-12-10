@@ -14,15 +14,17 @@
 #include "constants/field_effects.h"
 #include "3ds_platform.h"
 #include "3ds_freecam.h"
-#if CTR_VOXEL_ENABLED
 #include "voxel/voxel_freecam.h"
 #include "voxel/voxel_freemove.h"
 /* voxel_entities.h: reads the player's pictures in, on this thread. */
 void VoxelEntities_WarmPlayerFrames(void);
-#endif
 #include "3ds_audio.h"
 #include "3ds_emu_regs.h"
 #include "3ds_bottom.h"
+#ifdef CTR_TEST_SWOOP
+#include "main.h"
+#include "overworld.h"
+#endif
 #include "siirtc.h"
 #include "gba/flash_internal.h"
 
@@ -55,7 +57,6 @@ void CtrEmu_EndVBlank(void)
     REG_VCOUNT = 0;
 }
 
-#if CTR_VOXEL_ENABLED
 /*
  * OPTIONS' CAMERA on 1ST or 3RD (voxel_freecam.h): the Circle Pad and the
  * D-pad mean forward, back, left and right of where the camera looks, and
@@ -271,12 +272,6 @@ static u16 FreeCamKeys(const CtrInput *input, u16 held)
         held = (held & ~(CTR_KEY_L | CTR_KEY_R | CTR_KEY_DPAD)) | sDpad;
     return held;
 }
-#else
-bool CtrFreeMove_TookStep(void)
-{
-    return false;
-}
-#endif
 
 u16 Platform_GetKeyInput(void)
 {
@@ -287,12 +282,44 @@ u16 Platform_GetKeyInput(void)
      * Y button says. */
     if (input->physicalHeld & CTR_KEY_Y)
         held |= SELECT_BUTTON;
-#if CTR_VOXEL_ENABLED
     held = FreeCamKeys(input, held);
-#endif
+    /* In the battle scene L slows and R speeds the battle up, and the game
+     * sees neither. With the game's L=A button mode L stays A, and R alone
+     * goes round the speeds, 4x back to 1x. Not while START and SELECT are
+     * down: L+R+START+SELECT is the soft reset. Once per frame, whatever the
+     * number of reads. */
+    if (CtrPlatform_BattleSpeedKeys()
+        && (held & (START_BUTTON | SELECT_BUTTON)) != (START_BUTTON | SELECT_BUTTON))
+    {
+        static uint64_t sSteppedAt = ~0ull;
+        /* NULL from a soft reset until the intro sets it. */
+        bool lIsA = gSaveBlock2Ptr != NULL && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A;
+        uint64_t frame = CtrPlatform_FrameCount();
+
+        if (frame != sSteppedAt)
+        {
+            if (input->physicalDown & CTR_KEY_R)
+            {
+                sSteppedAt = frame;
+                CtrPlatform_StepBattleSpeed(1, lIsA);
+            }
+            else if (!lIsA && (input->physicalDown & CTR_KEY_L))
+            {
+                sSteppedAt = frame;
+                CtrPlatform_StepBattleSpeed(-1, false);
+            }
+        }
+        held &= lIsA ? ~R_BUTTON : ~(L_BUTTON | R_BUTTON);
+    }
     /* The bottom screen's column takes the buttons while X has its focus;
      * its touch controls press buttons through here. */
     held = CtrBottom_FilterKeys(held) | CtrBottom_InjectedKeys();
+#ifdef CTR_TEST_SWOOP
+    /* Emulator aid (3ds_game_full.c): A tapped through the intro, the title
+     * and the menu until the field is up, for a keyboard-less run. */
+    if (gMain.callback2 != CB2_Overworld && gMain.vblankCounter1 % 40 == 0)
+        held |= A_BUTTON;
+#endif
     REG_KEYINPUT = held ^ KEYS_MASK;
     return held;
 }
