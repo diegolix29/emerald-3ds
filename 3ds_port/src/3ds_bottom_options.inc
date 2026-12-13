@@ -62,6 +62,12 @@ static const OptRowDef sRows3d[] = {
     GAME_ROW(OPT_VOXEL_ZOOM, CTR_TEXT("3D ZOOM", "ZOOM 3D", "ZOOM 3D", "ZOOM 3D", "ZOOM 3D", "3D-ZOOM", "3D ズーム")),
     GAME_ROW(OPT_VOXEL_BLUR, CTR_TEXT("3D BLUR", "DESENFOQUE 3D", "FLOU 3D", "SFOC. 3D", "DESFOQUE 3D", "3D-UNSCHÄRFE", "3D ぼかし")),
 };
+/* The free-roam camera (3ds_freecam.h) and how the player walks with it
+ * (voxel_freemove.h): greyed with the voxel overworld off. */
+static const OptRowDef sRowsCamera[] = {
+    EXTRA_ROW("voxel_camera"),
+    EXTRA_ROW("voxel_move"),
+};
 static const OptRowDef sRowsField[] = {
     EXTRA_ROW("visible_wild"),
     EXTRA_ROW("follower"),
@@ -135,6 +141,7 @@ static const OptGroupDef sGroupsGeneral[] = {
 };
 static const OptGroupDef sGroupsWorld[] = {
     GROUP("3D", sRows3d),
+    GROUP(CTR_TEXT("CAMERA", "CÁMARA", "CAMÉRA", "CAMERA", "CÂMERA", "KAMERA", "カメラ"), sRowsCamera),
     GROUP(CTR_TEXT("FIELD", "CAMPO", "TERRAIN", "CAMPO", "CAMPO", "FELD", "フィールド"), sRowsField),
     GROUP(CTR_TEXT("HELPERS", "AYUDAS", "AIDES", "AIUTI", "AJUDAS", "HILFEN", "べんり"), sRowsHelpers),
     GROUP(CTR_TEXT("CLOCK", "RELOJ", "HORLOGE", "OROLOGIO", "RELÓGIO", "UHR", "とけい"), sRowsClock),
@@ -164,7 +171,7 @@ static const OptCatDef sCats[CAT_COUNT] = {
     {CTR_TEXT("CHEATS", "TRUCOS", "ASTUCES", "TRUCCHI", "TRAPAÇAS", "CHEATS", "チート"), sGroupsCheats, ARRAY_COUNT(sGroupsCheats)},
 };
 
-#define OPT_GROUPS_MAX 4
+#define OPT_GROUPS_MAX 5
 #define OPT_ROWS_MAX 6
 
 /* A row as it is in this build: its definition and, for an extra, its line. */
